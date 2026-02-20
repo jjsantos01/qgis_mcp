@@ -4,6 +4,10 @@ QGISMCP connects [QGIS](https://qgis.org/) to [Claude AI](https://claude.ai/chat
 
 This project is strongly based on the [BlenderMCP](https://github.com/ahujasid/blender-mcp/tree/main) project by [Siddharth Ahuja](https://x.com/sidahuj)
 
+<a href="https://glama.ai/mcp/servers/@jjsantos01/qgis_mcp">
+  <img width="380" height="200" src="https://glama.ai/mcp/servers/@jjsantos01/qgis_mcp/badge" alt="QGIS Server MCP server" />
+</a>
+
 ## Features
 
 - **Two-way communication**: Connect Claude AI to QGIS through a socket-based server.
