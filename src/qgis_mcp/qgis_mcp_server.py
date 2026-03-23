@@ -85,7 +85,7 @@ def get_qgis_connection():
         # Test if the connection is still alive with a simple ping
         try:
             # Just try to send a small message to check if the socket is still connected
-            _qgis_connection.sock.sendall(b'')
+            _qgis_connection.socket.sendall(b'')
             return _qgis_connection
         except Exception as e:
             # Connection is dead, close it and create a new one
