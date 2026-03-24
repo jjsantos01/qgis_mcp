@@ -3,9 +3,11 @@ name=QGIS MCP
 description=Servidor socket para ejecutar comandos MCP en QGIS
 version=1.0
 qgisMinimumVersion=3.0
+qgisMaximumVersion=4.99
 author=TuNombre
 email=tu_correo@example.com
 category=Plugins
+supportsQt6=True
 
 [about]
 about=Este plugin inicia un servidor MCP en QGIS para permitir la ejecución de comandos desde un LLM.
