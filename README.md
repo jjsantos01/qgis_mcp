@@ -12,6 +12,10 @@ This project is strongly based on the [BlenderMCP](https://github.com/ahujasid/b
 - **Execute processing**: Execute processing algorithms ([Processing Toolbox](https://docs.qgis.org/3.40/en/docs/user_manual/processing/toolbox.html)).
 - **Code execution**: Run arbitrary Python code in QGIS from Claude. Very powerful, but also be very cautious using this tool.
 
+## Hosted deployment
+
+A hosted deployment is available on [Fronteir AI](https://fronteir.ai/mcp/qgis-mcp).
+
 ## Components
 
 The system consists of two main components:
