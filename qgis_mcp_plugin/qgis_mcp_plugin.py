@@ -478,15 +478,23 @@ class QgisMCPServer(QObject):
     def render_map(self, path, width=800, height=600, **kwargs):
         """Render the current map view to an image"""
         try:
+            canvas = self.iface.mapCanvas()
+
             # Create map settings
             ms = QgsMapSettings()
-            
-            # Set layers to render
-            layers = list(QgsProject.instance().mapLayers().values())
+
+            # Match the canvas CRS, otherwise layers in a different CRS are not reprojected
+            ms.setDestinationCrs(canvas.mapSettings().destinationCrs())
+            ms.setTransformContext(QgsProject.instance().transformContext())
+
+            # Set layers to render, keeping canvas draw order (first entry is on top)
+            layers = canvas.layers()
+            if not layers:
+                layers = list(QgsProject.instance().mapLayers().values())
             ms.setLayers(layers)
-            
+
             # Set map canvas properties
-            rect = self.iface.mapCanvas().extent()
+            rect = canvas.extent()
             ms.setExtent(rect)
             ms.setOutputSize(QSize(width, height))
             ms.setBackgroundColor(QColor(255, 255, 255))
