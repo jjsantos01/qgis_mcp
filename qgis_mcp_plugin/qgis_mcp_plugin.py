@@ -485,6 +485,7 @@ class QgisMCPServer(QObject):
 
             # Match the canvas CRS, otherwise layers in a different CRS are not reprojected
             ms.setDestinationCrs(canvas.mapSettings().destinationCrs())
+            ms.setTransformContext(QgsProject.instance().transformContext())
 
             # Set layers to render, keeping canvas draw order (first entry is on top)
             layers = canvas.layers()
