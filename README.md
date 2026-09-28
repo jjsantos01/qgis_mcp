@@ -1,74 +1,101 @@
 # QGISMCP - QGIS Model Context Protocol Integration
 
-QGISMCP connects [QGIS](https://qgis.org/) to [Claude AI](https://claude.ai/chat) through the [Model Context Protocol (MCP)](https://modelcontextprotocol.io/docs/getting-started/intro), allowing Claude to directly interact with and control QGIS. This integration enables prompt assisted project creation, layer loading, code execution and more.
+**This project is a significantly enhanced fork of the original [qgis_mcp](https://github.com/jjsantos01/qgis_mcp) by [jjsantos01](https://github.com/jjsantos01).**
 
-This project is strongly based on the [BlenderMCP](https://github.com/ahujasid/blender-mcp/tree/main) project by [Siddharth Ahuja](https://x.com/sidahuj)
+While based on the original concept, this version introduces advanced functionalities, performance improvements, and specialized tools tailored for **developers creating QGIS plugins and PyQGIS scripts**. It transforms QGIS into a fully controllable environment for AI agents, enabling sophisticated automation and rapid development workflows.
+
+QGISMCP connects [QGIS](https://qgis.org/) to AI agents such as [Claude Code](https://claude.com/claude-code), [Antigravity CLI](https://antigravity.google/) and Claude Desktop (or any other MCP client) through the [Model Context Protocol (MCP)](https://modelcontextprotocol.io/docs/getting-started/intro).
+
+This project is also influenced by the [BlenderMCP](https://github.com/ahujasid/blender-mcp/tree/main) project by [Siddharth Ahuja](https://x.com/sidahuj).
 
 ## Features
 
-- **Two-way communication**: Connect Claude AI to QGIS through a socket-based server.
-- **Project manipulation**: Create, load and save projects in QGIS.
-- **Layer manipulation**: Add and remove vector or raster layers to a project.
-- **Execute processing**: Execute processing algorithms ([Processing Toolbox](https://docs.qgis.org/3.40/en/docs/user_manual/processing/toolbox.html)).
-- **Code execution**: Run arbitrary Python code in QGIS from Claude. Very powerful, but also be very cautious using this tool.
+- **Two-way communication**: Connect AI agents to QGIS through a socket-based server.
+- **Multiple agents at once**: Several MCP clients (e.g. Claude Code and Antigravity CLI) can be connected to the same QGIS at the same time.
+- **Project manipulation**: Create, open, and save projects.
+- **Layer manipulation**: Add/remove vector and raster layers, inspect features.
+- **Processing Framework**: Execute any QGIS Processing algorithm from the toolbox.
+- **Code Execution**: Run arbitrary PyQGIS code for unlimited flexibility.
+- **Advanced Plugin Management**: Install, activate, and hot-reload QGIS plugins directly through AI prompts.
+- **Automated Testing & Deployment**: Run unit tests and deploy processing scripts in headless or GUI environments.
+- **Persistent Settings**: Auto-start server functionality and remembered UI state.
+- **Optional authentication and timeouts** for the local socket (see [Security & Timeouts](#security--timeouts-optional)).
 
 ## Components
 
 The system consists of two main components:
 
-1. **[QGIS plugin](/qgis_mcp_plugin/)**: A QGIS plugin that creates a socket server within QGIS to receive and execute commands.
-2. **[MCP Server](/src/qgis_mcp/qgis_mcp_server.py)**: A Python server that implements the Model Context Protocol and connects to the QGIS plugin.
+1. **[QGIS plugin](qgis_mcp_plugin/)**: A QGIS plugin that runs a socket server inside QGIS (`localhost:9876`) to receive and execute commands.
+2. **[MCP Server](src/qgis_mcp/qgis_mcp_server.py)**: A Python server (stdio transport) that implements the Model Context Protocol and forwards tool calls to the QGIS plugin.
 
 ## Installation
 
 ### Prerequisites
 
-- QGIS 3.X (only tested on 3.22)
-- Claude desktop
-- Python 3.10 or newer
-- uv package manager:
+- QGIS 3.x (tested with 3.34)
+- Python 3.12 or newer
+- [`uv`](https://docs.astral.sh/uv/getting-started/installation/) package manager
+- An MCP client: Claude Code, Antigravity CLI, Claude Desktop, ...
 
-If you're on Mac, please install uv as
-
+Install uv on macOS:
 ```bash
 brew install uv
 ```
 
-On Windows Powershell
-
-```bash
+On Windows PowerShell:
+```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-Otherwise installation instructions are on their website: [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
+Or with pip: `pip install uv`.
 
-**⚠️ Do not proceed before installing UV**
-
-### Download code
-
-Download this repo to your computer. You can clone it with:
+### Download code and install dependencies
 
 ```bash
-git clone git@github.com:jjsantos01/qgis_mcp.git
+git clone https://github.com/karolkaczmarek1/qgis_mcp_for_dev.git
+cd qgis_mcp_for_dev
+uv sync
 ```
 
-### QGIS plugin
+The MCP server requires `mcp>=1.22,<2`. Older `mcp` releases never complete the MCP handshake with Antigravity CLI, and `mcp` 2.x changed the server API.
 
-You need to copy the folder [qgis_mcp_plugin](/qgis_mcp_plugin/) and its content on your QGIS profile plugins folder.
+### QGIS Plugin Setup
 
-You can get your profile folder in QGIS going to menu `Settings` -> `User profiles` -> `Open active profile folder` Then, go to `Python/plugins` and paste the folder `qgis_mcp_plugin`.
+1. Copy the folder `qgis_mcp_plugin` to your QGIS profile plugins folder.
+   - **Windows**: `C:\Users\USER\AppData\Roaming\QGIS\QGIS3\profiles\default\python\plugins`
+   - **macOS**: `~/Library/Application Support/QGIS/QGIS3/profiles/default/python/plugins`
+   - **Linux**: `~/.local/share/QGIS/QGIS3/profiles/default/python/plugins`
+2. Open QGIS.
+3. Go to `Plugins` > `Manage and Install Plugins`.
+4. Enable "QGIS MCP".
+5. **Optional**: Check "Start automatically" in the QGIS MCP dock widget to have the server start when QGIS opens.
 
-> On a Windows machine the plugins folder is usually located at: `C:\Users\USER\AppData\Roaming\QGIS\QGIS3\profiles\default\python\plugins` 
+## MCP Client Configuration
 
-and on MacOS: `~/Library/Application\ Support/QGIS/QGIS3/profiles/default/python/plugins`
+All clients start the same command: `uv --directory <REPO>/src/qgis_mcp run qgis_mcp_server.py`. Replace `/ABSOLUTE/PATH/TO/REPO` with the path to your clone.
 
- Then close QGIS and open it again. Go to the menu option `Plugins` > `Installing and Managing Plugins`, select the `All` tab and search for "QGIS MCP", then mark the QGIS MCP checkbox.
+### Claude Code
 
-### Claude for Desktop Integration
+The repository ships a project-scoped [`.mcp.json`](.mcp.json), so no manual registration is needed:
 
-Go to `Claude` > `Settings` > `Developer` > `Edit Config` > `claude_desktop_config.json` to include the following:
+1. Start `claude` in the repository root.
+2. Approve the `qgis` server when Claude Code asks about project MCP servers.
+3. Check the connection with `claude mcp get qgis` (status `Connected`) or `/mcp` inside Claude Code. The tools appear as `mcp__qgis__*`.
 
-> If you can't find the "Developers tab" or the `claude_desktop_config.json` look at this [documentation](https://modelcontextprotocol.io/quickstart/user#2-add-the-filesystem-mcp-server).
+### Antigravity CLI (`agy`)
+
+Register the server once (it is stored in `~/.gemini/config/mcp_config.json`):
+
+```bash
+agy mcp add qgis -- uv --directory /ABSOLUTE/PATH/TO/REPO/qgis_mcp_for_dev/src/qgis_mcp run qgis_mcp_server.py
+agy mcp list
+```
+
+The `--` is required because the arguments start with `-`.
+
+### Claude Desktop
+
+Go to `Claude` > `Settings` > `Developer` > `Edit Config` > `claude_desktop_config.json`:
 
 ```json
 {
@@ -77,62 +104,100 @@ Go to `Claude` > `Settings` > `Developer` > `Edit Config` > `claude_desktop_conf
             "command": "uv",
             "args": [
                 "--directory",
-                "/ABSOLUTE/PATH/TO/PARENT/REPO/FOLDER/qgis_mcp/src/qgis_mcp",
+                "/ABSOLUTE/PATH/TO/REPO/qgis_mcp_for_dev/src/qgis_mcp",
                 "run",
                 "qgis_mcp_server.py"
             ]
         }
-
     }
 }
 ```
+
+### Using several clients at once
+
+Each MCP client starts its own MCP server process, and the QGIS plugin accepts several connections at the same time. Commands run one after another on the QGIS GUI thread, and all clients work on the **same** QGIS project: if one agent opens or creates a project, the others see it too.
+
+### Security & Timeouts (optional)
+
+The plugin listens on `localhost:9876` and can execute arbitrary Python code, so any local process can talk to it. To require a shared secret, set the same `QGIS_MCP_TOKEN` environment variable for **both** QGIS (e.g. a user environment variable, then restart QGIS) and the MCP server:
+
+- **Claude Code / Claude Desktop**: add an `env` block to the server entry:
+  ```json
+  "env": { "QGIS_MCP_TOKEN": "some-long-random-string", "QGIS_MCP_TIMEOUT": "600" }
+  ```
+- **Antigravity CLI**: pass `-e` before the server name:
+  ```bash
+  agy mcp add -e QGIS_MCP_TOKEN=some-long-random-string qgis -- uv --directory /ABSOLUTE/PATH/TO/REPO/qgis_mcp_for_dev/src/qgis_mcp run qgis_mcp_server.py
+  ```
+
+`QGIS_MCP_TIMEOUT` (seconds, default `600`) limits how long the MCP server waits for QGIS to answer a command. Commands run on the QGIS GUI thread, so a long `execute_arbitrary_python_code` call still blocks QGIS until it finishes; the timeout only frees the agent.
 
 ## Usage
 
 ### Starting the Connection
 
-1. In QGIS, go to `plugins` > `QGIS MCP` > `QGIS MCP`
-    ![plugins menu](/assets/imgs/qgis-plugins-menu.png)
-2. Click "Start Server"
-    ![start server](/assets/imgs/qgis-mcp-start-server.png)
+1. In QGIS, go to `Plugins` > `QGIS MCP`.
+2. Click "Start Server" (or enable "Start automatically").
+3. Start your MCP client and ask it to call `check_server_connection`.
 
-### Using with Claude
+### Available Tools
 
-Once the config file has been set on Claude, and the server is running on QGIS, you will see a hammer icon with tools for the QGIS MCP.
+The server exposes the following tools (descriptively named for LLM clarity):
 
-![Claude tools](assets/imgs/claude-available-tools.png)
+- **Core & Project**:
+    - `check_server_connection`: Ping the server.
+    - `get_qgis_installation_info`: Check version/paths.
+    - `open_qgis_project`: Load a `.qgz` project.
+    - `create_new_qgis_project`: Start a fresh project (missing directories are created).
+    - `save_project`: Save current work.
+    - `get_current_project_metadata`: Inspect loaded layers/CRS.
 
-#### Tools
+- **Layers**:
+    - `add_vector_layer`: Add vector data (shapefile, gpkg, etc).
+    - `add_raster_layer`: Add raster data (tif, etc).
+    - `list_project_layers`: List all layers.
+    - `remove_layer_from_project`: Remove a layer.
+    - `zoom_map_to_layer`: Zoom extent to layer.
+    - `read_vector_layer_features`: Inspect attribute table/geometry.
 
-- `ping` - Simple ping command to check server connectivity
-- `get_qgis_info` - Get QGIS information about the current installation
-- `load_project` - Load a QGIS project from the specified path
-- `create_new_project` - Create a new project and save it
-- `get_project_info` - Get current project information
-- `add_vector_layer` - Add a vector layer to the project
-- `add_raster_layer` - Add a raster layer to the project
-- `get_layers` - Retrieve all layers in the current project
-- `remove_layer` - Remove a layer from the project by its ID
-- `zoom_to_layer` - Zoom to the extent of a specified layer
-- `get_layer_features` - Retrieve features from a vector layer with an optional limit
-- `execute_processing` - Execute a processing algorithm with the given parameters
-- `save_project` - Save the current project to the given path
-- `render_map` - Render the current map view to an image file
-- `execute_code` - Execute arbitrary PyQGIS code provided as a string
+- **Analysis & Output**:
+    - `run_processing_algorithm`: Execute QGIS Processing tools (buffer, clip, etc).
+    - `export_map_view_to_image`: Render map canvas to image.
 
-### Example Commands
+- **Developer & Automation**:
+    - `execute_arbitrary_python_code`: **Power Tool** - Execute any PyQGIS script.
+    - `run_python_unit_tests`: Run `unittest` suites and get structured JSON results. Edited test files are reloaded on every run.
+    - `install_qgis_plugin_from_directory`: Deploy a plugin for testing.
+    - `reload_qgis_plugin`: Hot-reload a plugin during development.
+    - `install_processing_script_from_file`: Deploy a Processing script.
+    - `list_installed_processing_scripts`: List user scripts.
 
-This is the example I used for the [demo](https://x.com/jjsantoso/status/1900293848271667395):
+## Headless Usage (Automation/CI)
 
-```plain
-You have access to the tools to work with QGIS. You will do the following:
-	1. Ping to check the connection. If it works, continue with the following steps.
-	2. Create a new project and save it at: "C:/Users/USER/GitHub/qgis_mcp/data/cdmx.qgz"
-	3. Load the vector layer: ""C:/Users/USER/GitHub/qgis_mcp/data/cdmx/mgpc_2019.shp" and name it "Colonias".
-	4. Load the raster layer: "C:/Users/USER/GitHub/qgis_mcp/data/09014.tif" and name it "BJ"
-	5. Zoom to the "BJ" layer.
-	6. Execute the centroid algorithm on the "Colonias" layer. Skip the geometry check. Save the output to "colonias_centroids.geojson".
-	7. Execute code to create a choropleth map using the "POB2010" field in the "Colonias" layer. Use the quantile classification method with 5 classes and the Spectral color ramp.
-	8. Render the map to "C:/Users/USER/GitHub/qgis_mcp/data/cdmx.png"
-	9. Save the project.
-```
+To run QGIS MCP without the QGIS GUI (e.g. in automated testing pipelines):
+
+1. **Environment variables**:
+   ```bash
+   export QT_QPA_PLATFORM=offscreen
+   export PYTHONPATH=/usr/lib/python3/dist-packages  # Linux: point to the QGIS bindings
+   ```
+2. **Start the plugin server** with QGIS's Python using [`scripts/headless_qgis_server.py`](scripts/headless_qgis_server.py):
+   ```bash
+   python3 scripts/headless_qgis_server.py
+   ```
+   On Windows, use the Python launcher shipped with QGIS:
+   ```powershell
+   & "C:\Program Files\QGIS <version>\bin\python-qgis-ltr.bat" scripts\headless_qgis_server.py
+   ```
+   Only one process can listen on port `9876`, so stop the plugin server in a running QGIS first.
+3. **Behavior**:
+   GUI-dependent tools (like `zoom_map_to_layer`) degrade gracefully (log a warning). `export_map_view_to_image` uses the project's combined extent instead of the canvas extent.
+
+## Working on this repository with AI agents
+
+- [`AGENTS.md`](AGENTS.md) describes the architecture, the socket protocol, how to add tools and how to test. Antigravity CLI reads it automatically.
+- [`CLAUDE.md`](CLAUDE.md) imports `AGENTS.md` for Claude Code.
+
+## Walkthrough & Examples
+
+See [WALKTHROUGH.md](WALKTHROUGH.md) for detailed use cases and a step-by-step guide.
