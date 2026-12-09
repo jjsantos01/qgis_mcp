@@ -16,7 +16,7 @@ This project connects [QGIS](https://qgis.org/) to [Claude AI](https://claude.ai
 
 2. **Install Prerequisites**  
    - QGIS 3.X (tested on 3.22)  
-   - Python 3.10 or newer  
+   - Python 3.12 or newer for the MCP server
    - [uv](https://docs.astral.sh/uv/getting-started/installation/) package manager  
    - Claude desktop  
 
