@@ -25,7 +25,7 @@ The system consists of two main components:
 
 - QGIS 3.X (only tested on 3.22)
 - Claude desktop
-- Python 3.10 or newer
+- Python 3.12 or newer for the MCP server
 - uv package manager:
 
 If you're on Mac, please install uv as
